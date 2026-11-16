@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Persona Lens</title>
+<meta name="description" content="Customer segmentation for marketers: RFM segments, machine-learned personas and a playbook for each.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%2306110e'/><circle cx='20' cy='22' r='7' fill='%233987e5'/><circle cx='44' cy='18' r='5' fill='%23d95926'/><circle cx='46' cy='44' r='8' fill='%233ee6a8'/><circle cx='22' cy='46' r='5' fill='%23f5c451'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --night: #040d0a; --night-2: #08160f; --panel: #0d1c17; --line: rgba(255,255,255,.1);
+    --mint: #3ee6a8; --gold: #f5c451; --ink: #ecf6f1; --ink-2: #b6c9c2; --muted: #7c918a;
+    --display: "Syne", "Arial Black", sans-serif; --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--night); color: var(--ink); font-family: var(--body); line-height: 1.55; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; text-decoration: none; }
+  img { display: block; max-width: 100%; }
+  .nav { position: fixed; inset: 0 0 auto 0; z-index: 60; display: flex; align-items: center; justify-content: space-between;
+         padding: 16px clamp(16px, 4vw, 40px); transition: background .35s, backdrop-filter .35s; }
+  .nav.solid { background: rgba(4,13,10,.66); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+  .logo { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-weight: 800; font-size: 20px; }
+  .nav .links { display: flex; gap: 22px; align-items: center; color: var(--ink-2); font-size: .92rem; }
+  .nav .links a:not(.btn):hover { color: var(--ink); }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 20px; border-radius: 999px; font-weight: 700; font-size: .92rem;
+         background: var(--mint); color: #03130d; transition: transform .2s, box-shadow .2s; }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(62,230,168,.35); }
+  .btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  .btn.ghost:hover { background: rgba(255,255,255,.06); box-shadow: none; }
+  @media (max-width: 640px) { .nav .links a:not(.btn) { display: none; } .logo { font-size: 17px; white-space: nowrap; }
+    .btn { padding: 9px 16px; white-space: nowrap; } .tag { font-size: .68rem; padding: 4px 9px; } .tag i { display: none; } }
+  .kicker { font-size: .78rem; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: var(--mint); }
+
+  /* ============ 1. CONSTELLATION ============ */
+  .sky { height: 340vh; position: relative; }
+  .sky .stage { position: sticky; top: 0; height: 100vh; overflow: hidden;
+                background: radial-gradient(90% 80% at 50% 40%, #0c2a20 0%, var(--night) 65%); }
+  canvas#stars { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .intro { position: absolute; left: 0; right: 0; top: 40%; transform: translateY(-50%); text-align: center; padding: 0 16px;
+           opacity: var(--io, 1); pointer-events: none; }
+  .intro h2 { font-family: var(--display); font-weight: 800; font-size: clamp(32px, 5vw, 64px); line-height: 1.05; letter-spacing: -.02em; }
+  .intro p { color: var(--ink-2); margin-top: 12px; font-size: clamp(15px, 1.5vw, 18px); }
+  .tag { position: absolute; transform: translate(-50%, -50%); padding: 6px 12px; border-radius: 999px; white-space: nowrap;
+         font-size: .8rem; font-weight: 700; color: var(--ink); background: rgba(4,13,10,.72); border: 1px solid var(--c);
+         box-shadow: 0 0 22px color-mix(in srgb, var(--c) 45%, transparent); opacity: var(--lo, 0); pointer-events: none; }
+  .tag i { font-style: normal; font-family: var(--mono); font-weight: 500; color: var(--ink-2); margin-left: 6px; }
+  .scrim { position: absolute; inset: 0; pointer-events: none; opacity: var(--to, 0);
+           background: radial-gradient(70% 55% at 50% 70%, rgba(4,13,10,.93), rgba(4,13,10,.6) 50%, rgba(4,13,10,.25)); }
+  .title { position: absolute; inset: auto 0 clamp(36px, 11vh, 110px) 0; text-align: center; padding: 0 16px; opacity: var(--to, 0);
+           transform: translateY(calc((1 - var(--to, 0)) * 30px)); pointer-events: none; }
+  .title.live { pointer-events: auto; }
+  .title h1 { font-family: var(--display); font-weight: 800; font-size: clamp(54px, 10vw, 156px); line-height: .9; letter-spacing: -.03em;
+              background: linear-gradient(100deg, #9cc6ff 0%, var(--mint) 45%, var(--gold) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .title p { margin: 14px auto 0; max-width: 580px; color: var(--ink-2); font-size: clamp(15px, 1.6vw, 19px); }
+  .title .row { margin-top: 22px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .cue { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); color: var(--ink-2); font-size: .75rem; letter-spacing: .2em;
+         text-transform: uppercase; transition: opacity .3s; }
+
+  /* ============ 2. R F M ============ */
+  .rfm { height: 280vh; position: relative; }
+  .rfm .stage { position: sticky; top: 0; height: 100vh; display: grid; place-items: center; overflow: hidden;
+                background: linear-gradient(180deg, var(--night), #071712); }
+  .rfm .wrap { width: min(1180px, 92vw); }
+  .rfm h2, .pareto h2 { font-family: var(--display); font-weight: 800; font-size: clamp(36px, 6vw, 86px); line-height: .95; letter-spacing: -.03em; margin: 8px 0 26px; }
+  .letters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .letter { border-radius: 24px; padding: clamp(18px, 2.4vw, 28px); border: 1px solid var(--line); background: rgba(255,255,255,.02);
+            transition: border-color .5s, background .5s, opacity .5s, transform .5s; opacity: .35; transform: translateY(10px); }
+  .letter.on { opacity: 1; transform: none; border-color: var(--c); background: color-mix(in srgb, var(--c) 9%, transparent); }
+  .letter .L { font-family: var(--display); font-weight: 800; font-size: clamp(56px, 7vw, 104px); line-height: .9; color: var(--c); }
+  .letter h3 { font-size: 1.15rem; margin: 10px 0 4px; } .letter p { color: var(--ink-2); font-size: .94rem; min-height: 3em; }
+  .letter .val { margin-top: 14px; display: flex; align-items: baseline; justify-content: space-between; font-family: var(--mono); }
+  .letter .val b { font-size: clamp(22px, 2.4vw, 32px); color: var(--ink); } .letter .val span { color: var(--muted); font-size: .8rem; }
+  .meter { height: 6px; border-radius: 99px; background: rgba(255,255,255,.08); margin-top: 8px; overflow: hidden; }
+  .meter i { display: block; height: 100%; width: 0; background: var(--c); border-radius: 99px; transition: width 1s cubic-bezier(.2,.7,.2,1); }
+  .letter.on .meter i { width: var(--w); }
+  .verdict { margin-top: 20px; display: flex; align-items: center; gap: 14px; justify-content: center; opacity: 0; transform: translateY(10px);
+             transition: opacity .6s, transform .6s; font-size: clamp(16px, 1.8vw, 22px); }
+  .verdict.on { opacity: 1; transform: none; }
+  .verdict .badge { padding: 8px 16px; border-radius: 999px; background: rgba(62,230,168,.14); border: 1px solid var(--mint); color: var(--mint); font-weight: 800; }
+  @media (max-width: 860px) { .letters { grid-template-columns: 1fr; gap: 10px; } .letter p { min-height: 0; } .letter .L { font-size: 44px; } }
+
+  /* ============ 3. PARETO ============ */
+  .pareto { height: 220vh; position: relative; }
+  .pareto .stage { position: sticky; top: 0; height: 100vh; display: grid; place-items: center; overflow: hidden; background: #071712; }
+  .pareto .grid { width: min(1180px, 92vw); display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 5vw, 70px); align-items: center; }
+  .people { display: grid; grid-template-columns: repeat(10, 1fr); gap: clamp(6px, 1vw, 12px); }
+  .people span { aspect-ratio: 1; border-radius: 50%; background: rgba(255,255,255,.12); transition: background .5s, box-shadow .5s, transform .5s; }
+  .people span.top { background: var(--gold); box-shadow: 0 0 14px rgba(245,196,81,.55); transform: scale(1.08); }
+  .share { font-family: var(--mono); font-weight: 600; font-size: clamp(64px, 9vw, 132px); line-height: 1; color: var(--gold); }
+  .pareto .copy p { color: var(--ink-2); max-width: 460px; font-size: clamp(15px, 1.4vw, 18px); }
+  .revbar { height: 14px; border-radius: 99px; background: rgba(255,255,255,.08); margin: 18px 0 8px; overflow: hidden; max-width: 460px; }
+  .revbar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--gold), #ffd98a); border-radius: 99px; }
+  @media (max-width: 860px) { .pareto .grid { grid-template-columns: 1fr; text-align: center; } .pareto .copy p, .revbar { margin-left: auto; margin-right: auto; } }
+
+  /* ============ 4+ ============ */
+  section.block { padding: clamp(80px, 12vh, 140px) 0 0; }
+  .wrap-w { width: min(1180px, 92vw); margin: 0 auto; }
+  .head { margin-bottom: 26px; }
+  .head h3 { font-family: var(--display); font-weight: 800; font-size: clamp(34px, 5vw, 62px); line-height: 1; letter-spacing: -.03em; margin-top: 8px; }
+  .bento { display: grid; grid-template-columns: repeat(6, 1fr); grid-auto-rows: 250px; gap: 16px; }
+  .tile { position: relative; overflow: hidden; border-radius: 22px; border: 1px solid var(--line); background: var(--panel); }
+  .tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--o, 0% 0%);
+              transition: transform 1.1s cubic-bezier(.2,.7,.2,1); }
+  .tile:hover img { transform: scale(1.04); }
+  .tile::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(4,13,10,0) 22%, rgba(4,13,10,.84) 56%, rgba(4,13,10,.97) 80%); }
+  .tile .txt { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 22px; }
+  .tile h4 { font-family: var(--display); font-weight: 800; font-size: clamp(22px, 2.3vw, 30px); line-height: 1.05; margin: 4px 0; }
+  .tile p { color: var(--ink-2); font-size: .92rem; max-width: 520px; }
+  .t-a { grid-column: span 4; grid-row: span 2; } .t-b { grid-column: span 2; grid-row: span 2; } .t-c, .t-d { grid-column: span 3; }
+  @media (max-width: 860px) { .bento { grid-template-columns: 1fr; grid-auto-rows: 280px; } .t-a, .t-b, .t-c, .t-d { grid-column: auto; grid-row: auto; } }
+  .proof { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); border-radius: 24px; overflow: hidden; }
+  .proof > div { padding: clamp(22px, 3vw, 34px); border-right: 1px solid var(--line); background: linear-gradient(180deg, rgba(255,255,255,.03), transparent); }
+  .proof > div:last-child { border-right: 0; }
+  .proof .n { font-family: var(--mono); font-weight: 600; font-size: clamp(36px, 4.4vw, 60px); line-height: 1; color: var(--mint); }
+  .proof .l { margin-top: 12px; font-weight: 600; } .proof .s { color: var(--ink-2); font-size: .9rem; }
+  @media (max-width: 860px) { .proof { grid-template-columns: 1fr 1fr; } .proof > div:nth-child(2) { border-right: 0; } .proof > div:nth-child(-n+2) { border-bottom: 1px solid var(--line); } }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .step { border: 1px solid var(--line); border-radius: 22px; padding: 26px; }
+  .step .k { font-family: var(--mono); color: var(--gold); font-size: .85rem; } .step h5 { font-size: 1.15rem; margin: 10px 0 6px; }
+  .step p { color: var(--ink-2); font-size: .94rem; }
+  @media (max-width: 860px) { .steps { grid-template-columns: 1fr; } }
+  .final { margin-top: clamp(80px, 12vh, 140px); border-radius: 30px; position: relative; overflow: hidden; text-align: center;
+           padding: clamp(40px, 7vw, 90px) clamp(20px, 5vw, 60px); border: 1px solid var(--line);
+           background: radial-gradient(60% 90% at 20% 0%, rgba(57,135,229,.28), transparent 60%), radial-gradient(60% 90% at 80% 100%, rgba(245,196,81,.2), transparent 60%), #0a1d16; }
+  .final h3 { font-family: var(--display); font-weight: 800; font-size: clamp(38px, 6.5vw, 92px); line-height: .95; letter-spacing: -.03em; }
+  .final p { color: var(--ink-2); margin: 14px auto 24px; max-width: 540px; }
+  .final .row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  footer { margin-top: 60px; padding: 28px 0 44px; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; }
+  footer .wrap-w { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .reveal { opacity: 0; transform: translateY(36px); transition: opacity .9s ease, transform .9s cubic-bezier(.2,.7,.2,1); }
+  .reveal.in { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; } .sky, .rfm, .pareto { height: auto; }
+    .sky .stage, .rfm .stage, .pareto .stage { position: relative; min-height: 100vh; }
+    .letter { opacity: 1; transform: none; } .letter .meter i { width: var(--w); } .verdict { opacity: 1; transform: none; }
+    .reveal { opacity: 1; transform: none; transition: none; }
+  }
+</style>
+</head>
+<body>
+<nav class="nav" id="nav">
+  <a class="logo" href="#top"><svg width="30" height="30" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="rgba(62,230,168,.12)"/><circle cx="10" cy="12" r="3.2" fill="#3987e5"/><circle cx="22" cy="9" r="2.6" fill="#d95926"/><circle cx="24" cy="23" r="3.6" fill="#3ee6a8"/><circle cx="12" cy="24" r="2.4" fill="#f5c451"/></svg>Persona Lens</a>
+  <div class="links"><a href="#rfm">How it works</a><a href="#proof">Proof</a><a class="btn" href="app/">Open the app</a></div>
+</nav>
+
+<!-- 1. CONSTELLATION: 900 customers drift, then pull together into persona constellations -->
+<header class="sky" id="top">
+  <div class="stage" id="skyStage">
+    <canvas id="stars" aria-hidden="true"></canvas>
+    <div class="intro" id="intro"><h2>4,000 customers.<br>One mailing list.</h2><p>Every one of them gets the same email. Scroll.</p></div>
+    <div id="tags" aria-hidden="true"></div>
+    <div class="scrim"></div>
+    <div class="title" id="title">
+      <h1>Persona Lens</h1>
+      <p>Turn raw order history into customer personas, and a playbook for each one.</p>
+      <div class="row"><a class="btn" href="app/">Find your personas →</a><a class="btn ghost" href="#rfm">How it works</a></div>
+    </div>
+    <div class="cue" id="cue">Scroll</div>
+  </div>
+</header>
+
+<!-- 2. R F M: one real customer from the sample, scored step by step -->
+<section class="rfm" id="rfm" aria-label="How RFM works">
+  <div class="stage"><div class="wrap">
+    <div class="kicker">How it works</div>
+    <h2>Three numbers<br>say a lot.</h2>
+    <div class="letters" id="letters">
+      <div class="letter" style="--c:#3987e5;--w:96%"><div class="L">R</div><h3>Recency</h3><p>How long since their last order. Recent customers are the easiest to reach.</p>
+        <div class="val"><b>16 days</b><span>score 5 / 5</span></div><div class="meter"><i></i></div></div>
+      <div class="letter" style="--c:#3ee6a8;--w:94%"><div class="L">F</div><h3>Frequency</h3><p>How many times they've ordered. Habits predict the next order.</p>
+        <div class="val"><b>14 orders</b><span>score 5 / 5</span></div><div class="meter"><i></i></div></div>
+      <div class="letter" style="--c:#f5c451;--w:97%"><div class="L">M</div><h3>Monetary</h3><p>How much they've spent in total. Not every order is worth the same.</p>
+        <div class="val"><b>$1,335</b><span>score 5 / 5</span></div><div class="meter"><i></i></div></div>
+    </div>
+    <div class="verdict" id="rfmVerdict">The median member of the sample shop's top persona →<span class="badge">Champion</span></div>
+  </div></div>
+</section>
+
+<!-- 3. PARETO: 100 customers, the top 20 light up -->
+<section class="pareto" id="pareto" aria-label="Revenue concentration">
+  <div class="stage"><div class="grid">
+    <div class="people" id="people" aria-hidden="true"></div>
+    <div class="copy">
+      <div class="kicker" style="color:var(--gold)">Who pays the bills</div>
+      <h2>1 in 5<br>customers.</h2>
+      <div class="share" id="share">0%</div>
+      <div class="revbar"><i id="revbar"></i></div>
+      <p>of the sample shop's revenue comes from its top 20% of customers. Lose a few of them and you feel it. Persona Lens shows you exactly who they are.</p>
+    </div>
+  </div></div>
+</section>
+
+<section class="block wrap-w" aria-label="Inside the app">
+  <div class="head reveal"><div class="kicker">Inside the app</div><h3>From orders to<br>a plan of action.</h3></div>
+  <div class="bento">
+    <article class="tile t-a reveal"><img src="screens/crop-personas.jpg" alt="Persona cards" loading="lazy"><div class="txt"><div class="kicker">Personas</div><h4>Machine-learned customer types</h4><p>K-Means finds the groups; each gets a name, its share of customers and revenue, and what to do next.</p></div></article>
+    <article class="tile t-b reveal"><img src="screens/crop-rfm.jpg" alt="RFM map" loading="lazy" style="--o: 0% 30%"><div class="txt"><div class="kicker">RFM map</div><h4>Ten segments, one grid</h4></div></article>
+    <article class="tile t-c reveal"><img src="screens/crop-overview.jpg" alt="Overview insights" loading="lazy"><div class="txt"><div class="kicker">Overview</div><h4>What stands out, in plain English</h4></div></article>
+    <article class="tile t-d reveal"><img src="screens/crop-cohorts.jpg" alt="Cohort retention" loading="lazy"><div class="txt"><div class="kicker">Cohorts</div><h4>Who comes back, and when</h4></div></article>
+  </div>
+</section>
+
+<section class="block wrap-w" id="proof" aria-label="Validation">
+  <div class="head reveal"><div class="kicker">Checked, not assumed</div><h3>Does it find what's really there?</h3></div>
+  <div class="proof reveal">
+    <div><div class="n">7 / 7</div><div class="l">Customer types found</div><div class="s">the sample has 7 planted types; the silhouette score picks k = 7</div></div>
+    <div><div class="n">0.75</div><div class="l">Agreement with the truth</div><div class="s">adjusted Rand index vs the planted types (1 = perfect)</div></div>
+    <div><div class="n">≤ 0.1%</div><div class="l">vs scikit-learn</div><div class="s">K-Means inertia within 0.1%; silhouette identical to 9 decimals</div></div>
+    <div><div class="n">0</div><div class="l">Servers</div><div class="s">runs in your browser; uploaded files never leave it</div></div>
+  </div>
+</section>
+
+<section class="block wrap-w" aria-label="Steps">
+  <div class="head reveal"><div class="kicker">Three steps</div><h3>Bring your orders.</h3></div>
+  <div class="steps">
+    <div class="step reveal"><div class="k">01</div><h5>Upload orders</h5><p>customer, date, amount. Or a line-item export like the UCI Online Retail dataset.</p></div>
+    <div class="step reveal"><div class="k">02</div><h5>Meet your personas</h5><p>RFM segments, machine-learned personas, cohorts and revenue concentration.</p></div>
+    <div class="step reveal"><div class="k">03</div><h5>Act on it</h5><p>Download every customer with their segment and persona, ready for your email or CRM tool.</p></div>
+  </div>
+  <div class="final reveal">
+    <h3>Who are your<br>customers, really?</h3>
+    <p>Free, no sign-up, nothing uploaded. Start with the sample shop or bring your own orders.</p>
+    <div class="row"><a class="btn" href="app/">Open Persona Lens →</a></div>
+  </div>
+</section>
+<footer><div class="wrap-w"><span>Persona Lens · customer segmentation</span><span>Sample results use synthetic data.</span></div></footer>
+
+<script>
+(() => {
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const ease = t => 1 - Math.pow(1 - t, 3);
+  const $ = id => document.getElementById(id);
+  const progress = el => { const r = el.getBoundingClientRect(); return clamp(-r.top / (r.height - innerHeight)); };
+
+  // ---------- 1. constellation (persona sizes from the sample shop analysis)
+  const PERSONAS = [
+    { name: "Occasional shoppers", n: 1214, c: "#3987e5", d: [0.40, 0.38], m: [0.28, 0.30] },
+    { name: "Lapsed customers",    n: 597,  c: "#d95926", d: [0.13, 0.32], m: [0.74, 0.30] },
+    { name: "Loyal regulars",      n: 580,  c: "#3ee6a8", d: [0.66, 0.52], m: [0.28, 0.51] },
+    { name: "At-risk loyalists",   n: 564,  c: "#c98500", d: [0.25, 0.66], m: [0.74, 0.51] },
+    { name: "New customers",       n: 513,  c: "#d55181", d: [0.87, 0.62], m: [0.28, 0.71] },
+    { name: "Champions",           n: 307,  c: "#9cff5a", d: [0.82, 0.27], m: [0.74, 0.71] },
+    { name: "Big spenders",        n: 225,  c: "#9085e9", d: [0.60, 0.22], m: [0.51, 0.88] },
+  ];
+  const canvas = $("stars"), ctx = canvas.getContext("2d"), stage = $("skyStage"), tags = $("tags");
+  let W = 0, H = 0, dpr = 1, dots = [], edges = [];
+  const rng = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(42);
+  const gauss = () => { let u = 0, v = 0; while (!u) u = rng(); while (!v) v = rng(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  const N = 900, total = PERSONAS.reduce((a, p) => a + p.n, 0);
+  PERSONAS.forEach((p, k) => {
+    const count = Math.round(p.n / total * N);
+    for (let i = 0; i < count; i++) dots.push({ k, sx: rng(), sy: rng(), ox: gauss(), oy: gauss(), ph: rng() * 6.28, r: 0.8 + rng() * 1.6 });
+    tags.insertAdjacentHTML("beforeend", `<div class="tag" style="--c:${p.c}" data-k="${k}">${p.name}<i>${p.n.toLocaleString()}</i></div>`);
+  });
+  function layout() {
+    dpr = Math.min(devicePixelRatio || 1, 2); W = stage.clientWidth; H = stage.clientHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const portrait = W < 760;
+    PERSONAS.forEach((p, k) => {
+      const [cx, cy] = portrait ? p.m : p.d;
+      p.cx = cx * W; p.cy = cy * H; p.rad = Math.sqrt(p.n / total) * Math.min(W, H) * (portrait ? 0.2 : 0.17);
+      const el = tags.children[k]; el.style.left = (cx * 100) + "%"; el.style.top = `calc(${cy * 100}% - ${p.rad * 1.15 + 18}px)`;
+    });
+    edges = PERSONAS.map((p, k) => {           // constellation lines: one star per angular sector in a ring round the centre
+      const ring = dots.filter(d => d.k === k && Math.hypot(d.ox, d.oy) > 0.8 && Math.hypot(d.ox, d.oy) < 1.7);
+      const picks = [];
+      for (let s = 0; s < 6; s++) {
+        const lo = -Math.PI + s * Math.PI / 3, hi = lo + Math.PI / 3;
+        const d = ring.find(d => { const a = Math.atan2(d.oy, d.ox); return a >= lo && a < hi; });
+        if (d) picks.push(d);
+      }
+      return picks;
+    });
+  }
+  let P = 0;
+  function draw(time) {
+    const t = time / 1000, g = ease(clamp(P / 0.48));
+    ctx.clearRect(0, 0, W, H);
+    for (const d of dots) {
+      const p = PERSONAS[d.k];
+      const fx = d.sx * W + Math.sin(t * 0.3 + d.ph) * 14, fy = d.sy * H + Math.cos(t * 0.25 + d.ph) * 14;
+      const tx = p.cx + d.ox * p.rad * 0.45, ty = p.cy + d.oy * p.rad * 0.45;
+      d.x = fx + (tx - fx) * g; d.y = fy + (ty - fy) * g;
+      const tw = 0.55 + 0.45 * Math.sin(t * 2 + d.ph * 3);
+      ctx.globalAlpha = (0.35 + 0.5 * tw) * (1 - 0.35 * clamp((P - 0.75) / 0.2));
+      ctx.fillStyle = g < 0.02 ? "#dfeee8" : p.c;
+      if (g >= 0.02 && g < 1) { ctx.globalAlpha *= 1; }
+      ctx.beginPath(); ctx.arc(d.x, d.y, d.r * (1 + 0.4 * g), 0, 6.283); ctx.fill();
+    }
+    const la = clamp((P - 0.42) / 0.12) * (1 - 0.5 * clamp((P - 0.75) / 0.2));
+    if (la > 0) {
+      ctx.lineWidth = 1.2;
+      edges.forEach((chain, k) => {
+        ctx.strokeStyle = PERSONAS[k].c; ctx.globalAlpha = 0.55 * la; ctx.beginPath();
+        chain.forEach((d, i) => i ? ctx.lineTo(d.x, d.y) : ctx.moveTo(d.x, d.y)); ctx.closePath(); ctx.stroke();
+      });
+    }
+    ctx.globalAlpha = 1;
+    if (!reduce) requestAnimationFrame(draw);
+  }
+  function skyFrame(p) {
+    P = reduce ? 1 : p;
+    stage.style.setProperty("--io", (1 - clamp(P / 0.18)).toFixed(3));
+    stage.style.setProperty("--lo", (clamp((P - 0.4) / 0.12) * (1 - clamp((P - 0.72) / 0.1))).toFixed(3));
+    const to = clamp((P - 0.72) / 0.2);
+    stage.style.setProperty("--to", to.toFixed(3));
+    $("title").classList.toggle("live", to > 0.5);
+    $("cue").style.opacity = P > 0.03 ? 0 : 1;
+  }
+
+  // ---------- 2. RFM letters
+  const letters = [...document.querySelectorAll(".letter")];
+  function rfmFrame(p) {
+    const step = reduce ? 3 : p < 0.12 ? 0 : p < 0.36 ? 1 : p < 0.6 ? 2 : 3;
+    letters.forEach((l, i) => l.classList.toggle("on", i < step));
+    $("rfmVerdict").classList.toggle("on", reduce || p > 0.75);
+  }
+
+  // ---------- 3. Pareto: 100 customers; top 20 light up, share counts to 54%
+  const people = $("people");
+  for (let i = 0; i < 100; i++) people.insertAdjacentHTML("beforeend", "<span></span>");
+  const ppl = [...people.children];
+  function paretoFrame(p) {
+    const k = reduce ? 1 : ease(clamp((p - 0.1) / 0.6));
+    const lit = Math.round(20 * k);
+    ppl.forEach((s, i) => s.classList.toggle("top", i < lit));
+    $("share").textContent = Math.round(54 * k) + "%";
+    $("revbar").style.width = (54 * k) + "%";
+  }
+
+  const nav = $("nav"), sky = document.querySelector(".sky"), rfm = $("rfm"), pareto = $("pareto");
+  function tick() {
+    nav.classList.toggle("solid", scrollY > 40);
+    skyFrame(progress(sky)); rfmFrame(progress(rfm)); paretoFrame(progress(pareto));
+  }
+  let raf = false;
+  addEventListener("scroll", () => { if (!raf) { raf = true; requestAnimationFrame(() => { raf = false; tick(); }); } }, { passive: true });
+  addEventListener("resize", () => { layout(); tick(); if (reduce) draw(0); });
+  layout(); tick(); requestAnimationFrame(draw);
+
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.15 });
+  document.querySelectorAll(".reveal").forEach(el => io.observe(el));
+})();
+</script>
+</body>
+</html>

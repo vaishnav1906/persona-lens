@@ -1,0 +1,37 @@
+[client]
+toolbarMode = "minimal"
+
+[theme]
+font = "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif"
+headingFont = "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif"
+headingFontWeights = [800, 700, 700]
+baseRadius = "0.8rem"
+buttonRadius = "full"
+showWidgetBorder = true
+showSidebarBorder = true
+
+[theme.light]
+primaryColor = "#0f9f6e"
+backgroundColor = "#f5f8f6"
+secondaryBackgroundColor = "#e9f0ec"
+textColor = "#06140f"
+borderColor = "#dfe7e3"
+dataframeHeaderBackgroundColor = "#eef3f0"
+linkColor = "#0b7a55"
+
+[theme.light.sidebar]
+backgroundColor = "#ecf3ef"
+secondaryBackgroundColor = "#ffffff"
+
+[theme.dark]
+primaryColor = "#3ee6a8"
+backgroundColor = "#06110e"
+secondaryBackgroundColor = "#0f1d19"
+textColor = "#eaf5f0"
+borderColor = "#21332d"
+dataframeHeaderBackgroundColor = "#14251f"
+linkColor = "#5ff0bb"
+
+[theme.dark.sidebar]
+backgroundColor = "#091714"
+secondaryBackgroundColor = "#122520"
