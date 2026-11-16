@@ -4,7 +4,7 @@
 personas, cohort retention and a marketing playbook for every group, then exports each customer with their segment
 for your email or CRM tool.
 
-**▶ Try it:** __APP_URL__  ·  **Overview:** __SITE_URL__
+**▶ Try it:** https://persona-lens-flax.vercel.app/app/  ·  **Overview:** https://persona-lens-flax.vercel.app
 
 It runs entirely in your browser (Python compiled to WebAssembly via [stlite](https://github.com/whitphx/stlite)), so
 uploaded files never leave your machine. The first visit downloads Python and takes a few seconds.
