@@ -134,6 +134,7 @@
   footer .wrap-w { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
   .reveal { opacity: 0; transform: translateY(36px); transition: opacity .9s ease, transform .9s cubic-bezier(.2,.7,.2,1); }
   .reveal.in { opacity: 1; transform: none; }
+  .cost { margin-top: 18px; max-width: 760px; color: var(--ink-2); font-size: .95rem; }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; } .sky, .rfm, .pareto { height: auto; }
     .sky .stage, .rfm .stage, .pareto .stage { position: relative; min-height: 100vh; }
@@ -177,7 +178,7 @@
       <div class="letter" style="--c:#f5c451;--w:97%"><div class="L">M</div><h3>Monetary</h3><p>How much they've spent in total. Not every order is worth the same.</p>
         <div class="val"><b>$1,335</b><span>score 5 / 5</span></div><div class="meter"><i></i></div></div>
     </div>
-    <div class="verdict" id="rfmVerdict">The median member of the sample shop's top persona →<span class="badge">Champion</span></div>
+    <div class="verdict" id="rfmVerdict">The median member of the sample shop's top persona (synthetic data, in US dollars) →<span class="badge">Champion</span></div>
   </div></div>
 </section>
 
@@ -188,7 +189,7 @@
     <div class="copy">
       <div class="kicker" style="color:var(--gold)">Who pays the bills</div>
       <h2>1 in 5<br>customers.</h2>
-      <div class="share" id="share">0%</div>
+      <div class="share" id="share">54%</div>
       <div class="revbar"><i id="revbar"></i></div>
       <p>of the sample shop's revenue comes from its top 20% of customers. Lose a few of them and you feel it. Persona Lens shows you exactly who they are.</p>
     </div>
@@ -213,6 +214,7 @@
     <div><div class="n">≤ 0.1%</div><div class="l">vs scikit-learn</div><div class="s">K-Means inertia within 0.1%; silhouette identical to 9 decimals</div></div>
     <div><div class="n">0</div><div class="l">Servers</div><div class="s">runs in your browser; uploaded files never leave it</div></div>
   </div>
+  <p class="cost reveal"><b>What the misses cost:</b> about 1 in 10 sample customers (395 of 4,000, holding 5% of revenue) land in the wrong persona. Most are lapsed customers read as occasional shoppers, who would get routine reminders instead of low-cost reactivation.</p>
 </section>
 
 <section class="block wrap-w" aria-label="Steps">
@@ -322,7 +324,7 @@
     $("rfmVerdict").classList.toggle("on", reduce || p > 0.75);
   }
 
-  // ---------- 3. Pareto: 100 customers; top 20 light up, share counts to 54%
+  // ---------- 3. Pareto: 100 customers; top 20 light up and the bar fills
   const people = $("people");
   for (let i = 0; i < 100; i++) people.insertAdjacentHTML("beforeend", "<span></span>");
   const ppl = [...people.children];
@@ -330,7 +332,6 @@
     const k = reduce ? 1 : ease(clamp((p - 0.1) / 0.6));
     const lit = Math.round(20 * k);
     ppl.forEach((s, i) => s.classList.toggle("top", i < lit));
-    $("share").textContent = Math.round(54 * k) + "%";
     $("revbar").style.width = (54 * k) + "%";
   }
 

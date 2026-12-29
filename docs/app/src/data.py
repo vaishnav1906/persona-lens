@@ -25,7 +25,7 @@ ALIASES = {
 }
 SAMPLE_SNAPSHOT = pd.Timestamp("2026-11-01")
 SAMPLE_STORY = ("An online sneaker shop: about 4,000 customers and 2 years of orders "
-                "(Nov 2024 to Oct 2026). Synthetic data with seven built-in customer types.")
+                "(Nov 2024 to Oct 2026), in US dollars. Synthetic data with seven built-in customer types.")
 
 # persona: share, orders (lo, hi), days since last order (lo, hi), typical order value
 PERSONAS = {

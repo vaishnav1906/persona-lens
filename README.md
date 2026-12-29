@@ -51,11 +51,14 @@ No scikit-learn at runtime (it would slow the browser version down): K-Means, si
 hand-written and checked against scikit-learn.
 
 ## How it was validated
-- **47 automated tests** (`python -m pytest -q`): RFM worked by hand, K-Means vs scikit-learn (inertia at least as good,
+- **50 automated tests** (`python -m pytest -q`): RFM worked by hand, K-Means vs scikit-learn (inertia at least as good,
   adjusted Rand > 0.98), silhouette identical to scikit-learn to 9 decimals, k-selection on separated groups, cohorts by
   hand, upload edge cases, and a headless run of the whole app.
 - **Recovery of known structure:** the sample has 7 planted customer types. The silhouette picks **k = 7**, agreement
   with the truth is **ARI 0.75**, and all seven personas are named after the type they mostly contain.
+- **What the misses cost:** 395 of the 4,000 sample customers (9.9%, holding 5.3% of revenue) land in a persona that is
+  not their planted type. Of those, 238 are lapsed customers read as occasional shoppers, who would get routine reminders
+  instead of low-cost reactivation, and 26 are at-risk customers who would miss the win-back offer. A test checks these counts.
 - **Independent review, two rounds:** a critical review found real issues that the sample hid. One-timer clusters were
   named "Loyal" on one-timer-heavy shops, F=1 disappeared with heavy ties, any order ID starting with "C" was treated as
   a cancellation, ISO and day-first dates could be swapped, timezone stamps crashed the app, and some edge cases
@@ -86,4 +89,5 @@ streamlit run app.py
 - RFM ignores *what* people buy; product affinity would need basket analysis.
 - Personas are summaries of customers who blend into each other, not hard boundaries (see the silhouette note).
 - Frequency bands suit typical retail; very high-frequency businesses (e.g. groceries) push most customers into F5.
-- The sample shop is synthetic.
+- The sample shop is synthetic and in US dollars. For uploads, pick the currency symbol in the sidebar; amounts are never
+  converted.

@@ -15,8 +15,8 @@ st.set_page_config(page_title="Persona Lens", page_icon="✨", layout="wide")
 ui.inject_css()
 T = ui.tokens()
 S = T["series"]
-MONEY = st.column_config.NumberColumn(format="dollar")
 PCT = st.column_config.NumberColumn(format="%.1f%%")
+CURRENCIES = {"No symbol": "", "₹ Rupee": "₹", "$ Dollar": "$", "€ Euro": "€", "£ Pound": "£"}
 # RFM segments are coloured by health group (the cell label carries the segment name)
 GROUP = {"Champions": "grow", "Loyal": "grow", "Potential loyalists": "grow", "New customers": "new", "Promising": "new",
          "Need attention": "watch", "About to sleep": "watch", "Can't lose them": "risk", "At risk": "risk",
@@ -84,6 +84,9 @@ with st.sidebar:
                                               min_value=orders["order_date"].min().date(),
                                               help="Recency is measured in days before this date. "
                                                    "Defaults to the day after the last order."))
+        cur = "$" if is_sample else CURRENCIES[st.selectbox(
+            "Currency", list(CURRENCIES), help="Only changes the symbol shown. Amounts are not converted.")]
+        MONEY = st.column_config.NumberColumn(format=f"{cur}%,.0f")
 
 if error:
     ui.hero("Something needs fixing", "Persona Lens", "Turn order history into customer personas.", [])
@@ -108,7 +111,7 @@ if best_k is not None:
     k = best_k if k_choice == "Auto" else int(k_choice)
     km = cluster(X, k)
     profiles = pb.cluster_profiles(rfm, km.labels)
-    personas = pb.name_clusters(profiles, rfm)
+    personas = pb.name_clusters(profiles, rfm, cur)
     rfm["persona"] = [personas[i].name for i in km.labels]
 else:
     k, km, profiles, personas = 0, None, None, []
@@ -121,7 +124,7 @@ pcolor = {p.name: S[i % len(S)] for i, p in enumerate(personas)}
 period = f"{orders['order_date'].min():%b %Y} to {orders['order_date'].max():%b %Y}"
 ui.hero("Sample shop · synthetic" if is_sample else "Your customers", "Persona Lens",
         "Turn raw order history into customer segments, personas and a playbook for each.",
-        [("Customers", f"{len(rfm):,}"), ("Orders", f"{len(orders):,}"), ("Revenue", f"${revenue:,.0f}"),
+        [("Customers", f"{len(rfm):,}"), ("Orders", f"{len(orders):,}"), ("Revenue", f"{cur}{revenue:,.0f}"),
          ("Period", period)])
 
 tabs = st.tabs([":material/insights: Overview", ":material/grid_on: RFM segments", ":material/groups: Personas",
@@ -133,7 +136,7 @@ with tabs[0]:
     repeat = (rfm["frequency"] > 1).mean()
     ui.kpi_row([
         ui.kpi("Customers", f"{len(rfm):,}", f"{len(orders):,} orders", accent=True),
-        ui.kpi("Revenue", f"${revenue:,.0f}", f"${revenue / len(rfm):,.0f} per customer"),
+        ui.kpi("Revenue", f"{cur}{revenue:,.0f}", f"{cur}{revenue / len(rfm):,.0f} per customer"),
         ui.kpi("Repeat customers", f"{repeat:.0%}", "ordered more than once"),
         ui.kpi("Orders per customer", f"{rfm['frequency'].mean():.1f}", f"median {rfm['frequency'].median():.0f}"),
     ])
@@ -204,10 +207,10 @@ with tabs[1]:
         desc, action, channel, kpi_name = pb.SEGMENT_PLAYBOOK[pick]
         ui.html(f'<div class="play"><h4>{escape(pick)}</h4><div class="desc">{escape(desc)}</div>'
                 f'<div class="row"><span>Customers</span><b>{int(row.customers):,} ({row.customer_share:.0%})</b></div>'
-                f'<div class="row"><span>Revenue</span><b>${row.revenue:,.0f} ({row.revenue_share:.0%})</b></div>'
+                f'<div class="row"><span>Revenue</span><b>{cur}{row.revenue:,.0f} ({row.revenue_share:.0%})</b></div>'
                 f'<div class="row"><span>Typical last order</span><b>{row.recency:.0f} days ago</b></div>'
                 f'<div class="row"><span>Typical orders</span><b>{row.frequency:.0f}</b></div>'
-                f'<div class="row"><span>Typical order value</span><b>${row.avg_order:,.0f}</b></div>'
+                f'<div class="row"><span>Typical order value</span><b>{cur}{row.avg_order:,.0f}</b></div>'
                 f'<div class="row"><span>Channel</span><b>{escape(channel)}</b></div>'
                 f'<div class="row"><span>KPI to watch</span><b>{escape(kpi_name)}</b></div>'
                 f'<div class="do"><b>What to do:</b> {escape(action)}</div></div>')
@@ -253,7 +256,7 @@ with tabs[2]:
             names = [p.name for p in personas]
             for col, (metric, title, fmt, prefix) in zip(cols, [("recency", "Days since last order", "{:.0f}", ""),
                                                                ("frequency", "Orders", "{:.1f}", ""),
-                                                               ("monetary", "Total spend", "{:,.0f}", "$")]):
+                                                               ("monetary", "Total spend", "{:,.0f}", cur)]):
                 vals = profiles[metric].to_numpy()
                 fig = go.Figure(go.Bar(x=vals, y=names, orientation="h", marker_color=[pcolor[n] for n in names],
                                        text=[prefix + fmt.format(v) for v in vals], textposition="outside", cliponaxis=False,
@@ -278,10 +281,10 @@ with tabs[2]:
                               marker=dict(size=6, color=pcolor[focus], opacity=0.85,
                                           line=dict(width=0.5, color=T["card"])),
                               customdata=np.c_[rfm.index[sel], rfm.loc[sel, "frequency"]],
-                              hovertemplate="%{customdata[0]}<br>%{x} days · %{customdata[1]} orders · $%{y:,.0f}<extra></extra>")
+                              hovertemplate="%{customdata[0]}<br>%{x} days · %{customdata[1]} orders · " + cur + "%{y:,.0f}<extra></extra>")
             fig = ui.style(fig, 380, legend=True)
             fig.update_xaxes(title="Days since last order")
-            fig.update_yaxes(title="Total spend", type="log", tickprefix="$")
+            fig.update_yaxes(title="Total spend", type="log", tickprefix=cur)
             ui.show(fig)
         with right, st.container(border=True):
             ui.section("How many personas?", "silhouette score: higher = better separated")

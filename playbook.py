@@ -75,7 +75,7 @@ def cluster_profiles(rfm: pd.DataFrame, labels) -> pd.DataFrame:
     return prof.sort_index()
 
 
-def name_clusters(profiles: pd.DataFrame, rfm: pd.DataFrame) -> list[Persona]:
+def name_clusters(profiles: pd.DataFrame, rfm: pd.DataFrame, currency: str = "$") -> list[Persona]:
     """Name each cluster from its median member, using where that member sits in the customer distribution.
     Hard guards keep names honest: a median of one order is never 'loyal', and nobody who ordered in the last
     90 days is 'at risk' or 'lapsed'."""
@@ -107,7 +107,7 @@ def name_clusters(profiles: pd.DataFrame, rfm: pd.DataFrame) -> list[Persona]:
         label = name if used[name] == 1 else f"{name} {used[name]}"
         orders = f"{c['frequency']:.0f} order{'s' if round(c['frequency']) != 1 else ''}"
         desc = (f"Medians: last order {c['recency']:.0f} days ago, {orders}, "
-                f"${c['monetary']:,.0f} spent in total.")
+                f"{currency}{c['monetary']:,.0f} spent in total.")
         out.append(Persona(label, desc, PERSONA_PLAYBOOK[name]))
     return out
 
