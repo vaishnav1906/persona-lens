@@ -9,6 +9,11 @@ for your email or CRM tool.
 It runs entirely in your browser (Python compiled to WebAssembly via [stlite](https://github.com/whitphx/stlite)), so
 uploaded files never leave your machine. The first visit downloads Python and takes a few seconds.
 
+<p align="center">
+  <a href="docs/media/demo.mp4"><img src="docs/media/demo.gif" alt="Persona Lens in use" width="760"></a><br>
+  <a href="docs/media/demo.mp4"><b>▶ Watch the full demo video</b></a>
+</p>
+
 ![Personas: seven machine-learned customer types with a playbook each](docs/screens/personas-light.jpg)
 
 <table>
